@@ -10,7 +10,15 @@ import progressRoutes from './routes/progress.js';
 import {createCrudRouter} from './routes/crud.js';
 import {notFound,errorHandler} from './middleware/error.js';
 const app=express();
-app.use(cors({origin:process.env.FRONTEND_URL||'http://localhost:5173',credentials:true}));
+app.use(cors({
+  origin: [
+    'https://repstrack.netlify.app',
+    'http://localhost:5173'
+  ],
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  credentials: true
+}));
 app.use(express.json({limit:'1mb'}));
 app.get('/api/health',(req,res)=>res.json({status:'ok'}));
 app.use('/api/auth',authRoutes);
