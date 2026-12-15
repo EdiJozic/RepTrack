@@ -1,0 +1,8 @@
+import { Router } from 'express';
+import { pool } from '../config/db.js';
+import { authenticate } from '../middleware/auth.js';
+const router=Router();router.use(authenticate);
+router.get('/',async(req,res,next)=>{try{const [summary]=await pool.execute(`SELECT COUNT(*) workouts,COALESCE(SUM(duration_seconds),0) training_seconds,COALESCE((SELECT SUM(weight_kg*reps) FROM workout_sets WHERE user_id=?),0) total_volume FROM workouts WHERE user_id=?`,[req.user.sub,req.user.sub]);const [records]=await pool.execute(`SELECT we.exercise_name,MAX(ws.weight_kg) max_weight,MAX(ws.reps) max_reps FROM workout_exercises we JOIN workout_sets ws ON ws.workout_exercise_id=we.id JOIN workouts w ON w.id=we.workout_id WHERE w.user_id=? GROUP BY we.exercise_name ORDER BY max_weight DESC LIMIT 10`,[req.user.sub]);res.json({summary:summary[0],records});}catch(e){next(e);}});
+router.get('/strength',async(req,res,next)=>{try{const [rows]=await pool.execute(`SELECT w.started_at date,MAX(ws.weight_kg) weight,we.exercise_name FROM workout_sets ws JOIN workout_exercises we ON we.id=ws.workout_exercise_id JOIN workouts w ON w.id=we.workout_id WHERE w.user_id=? GROUP BY w.id,we.exercise_name,w.started_at ORDER BY w.started_at`,[req.user.sub]);res.json(rows);}catch(e){next(e);}});
+router.get('/volume',async(req,res,next)=>{try{const [rows]=await pool.execute(`SELECT DATE(w.started_at) date,SUM(ws.weight_kg*ws.reps) volume FROM workout_sets ws JOIN workout_exercises we ON we.id=ws.workout_exercise_id JOIN workouts w ON w.id=we.workout_id WHERE w.user_id=? GROUP BY DATE(w.started_at) ORDER BY date`,[req.user.sub]);res.json(rows);}catch(e){next(e);}});
+export default router;

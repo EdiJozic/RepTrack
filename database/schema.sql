@@ -1,0 +1,147 @@
+CREATE DATABASE IF NOT EXISTS reptrack CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE reptrack;
+
+CREATE TABLE IF NOT EXISTS users (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL,
+  email VARCHAR(255) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS user_profiles (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT UNSIGNED NOT NULL UNIQUE,
+  username VARCHAR(80),
+  height_cm DECIMAL(5,2),
+  current_weight_kg DECIMAL(6,2),
+  preferred_unit ENUM('kg','lb') DEFAULT 'kg',
+  fitness_goal VARCHAR(100),
+  training_experience VARCHAR(50),
+  avatar_url VARCHAR(500),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_profile_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS exercises (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(150) NOT NULL,
+  primary_muscle_group VARCHAR(50),
+  secondary_muscle_groups VARCHAR(255),
+  equipment VARCHAR(80),
+  description TEXT,
+  instructions TEXT,
+  category VARCHAR(50),
+  created_by_user_id BIGINT UNSIGNED NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_exercise_muscle (primary_muscle_group),
+  INDEX idx_exercise_name (name),
+  CONSTRAINT fk_exercise_creator FOREIGN KEY (created_by_user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS workout_routines (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT UNSIGNED NOT NULL,
+  name VARCHAR(150) NOT NULL,
+  description TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_routine_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS routine_exercises (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  routine_id BIGINT UNSIGNED NOT NULL,
+  exercise_id BIGINT UNSIGNED NULL,
+  position INT UNSIGNED NOT NULL DEFAULT 0,
+  target_sets INT UNSIGNED DEFAULT 3,
+  target_reps INT UNSIGNED DEFAULT 10,
+  INDEX idx_routine_position (routine_id, position),
+  CONSTRAINT fk_routine_exercise_routine FOREIGN KEY (routine_id) REFERENCES workout_routines(id) ON DELETE CASCADE,
+  CONSTRAINT fk_routine_exercise_exercise FOREIGN KEY (exercise_id) REFERENCES exercises(id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS workouts (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT UNSIGNED NOT NULL,
+  name VARCHAR(150) NOT NULL,
+  notes TEXT,
+  started_at DATETIME NOT NULL,
+  finished_at DATETIME NULL,
+  duration_seconds INT UNSIGNED DEFAULT 0,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_workout_user_date (user_id, started_at),
+  CONSTRAINT fk_workout_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS workout_exercises (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  workout_id BIGINT UNSIGNED NOT NULL,
+  exercise_id BIGINT UNSIGNED NULL,
+  exercise_name VARCHAR(150) NOT NULL,
+  position INT UNSIGNED NOT NULL DEFAULT 0,
+  notes TEXT,
+  CONSTRAINT fk_workout_exercise_workout FOREIGN KEY (workout_id) REFERENCES workouts(id) ON DELETE CASCADE,
+  CONSTRAINT fk_workout_exercise_exercise FOREIGN KEY (exercise_id) REFERENCES exercises(id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS workout_sets (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  workout_exercise_id BIGINT UNSIGNED NOT NULL,
+  workout_id BIGINT UNSIGNED NOT NULL,
+  user_id BIGINT UNSIGNED NOT NULL,
+  set_number INT UNSIGNED NOT NULL,
+  weight_kg DECIMAL(7,2) DEFAULT 0,
+  reps INT UNSIGNED DEFAULT 0,
+  completed BOOLEAN DEFAULT FALSE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_set_user (user_id),
+  CONSTRAINT fk_set_exercise FOREIGN KEY (workout_exercise_id) REFERENCES workout_exercises(id) ON DELETE CASCADE,
+  CONSTRAINT fk_set_workout FOREIGN KEY (workout_id) REFERENCES workouts(id) ON DELETE CASCADE,
+  CONSTRAINT fk_set_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS body_measurements (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT UNSIGNED NOT NULL,
+  measured_at DATE NOT NULL,
+  weight_kg DECIMAL(6,2),
+  body_fat_percent DECIMAL(5,2),
+  chest_cm DECIMAL(6,2),
+  waist_cm DECIMAL(6,2),
+  arms_cm DECIMAL(6,2),
+  legs_cm DECIMAL(6,2),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_measurement_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS fitness_goals (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT UNSIGNED NOT NULL,
+  title VARCHAR(150) NOT NULL,
+  goal_type VARCHAR(50),
+  target_value DECIMAL(10,2),
+  current_value DECIMAL(10,2),
+  unit VARCHAR(20),
+  target_date DATE,
+  completed BOOLEAN DEFAULT FALSE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_goal_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS personal_records (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT UNSIGNED NOT NULL,
+  exercise_id BIGINT UNSIGNED NULL,
+  record_type ENUM('weight','reps','estimated_1rm','volume') NOT NULL,
+  value DECIMAL(10,2) NOT NULL,
+  achieved_at DATETIME NOT NULL,
+  CONSTRAINT fk_record_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_record_exercise FOREIGN KEY (exercise_id) REFERENCES exercises(id) ON DELETE SET NULL
+) ENGINE=InnoDB;
