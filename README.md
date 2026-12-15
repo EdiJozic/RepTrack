@@ -31,7 +31,6 @@ The app uses Netlify for the frontend and Railway for the API and MySQL database
    - `DB_USER` = `${{MySQL.MYSQLUSER}}`
    - `DB_PASSWORD` = `${{MySQL.MYSQLPASSWORD}}`
    - `DB_NAME` = `reptrack`
-   - `FRONTEND_URL` = the Netlify site URL
    - `JWT_SECRET` = a newly generated, private secret
 5. Connect to the Railway MySQL service and run `database/schema.sql`, then `database/seeds.sql`.
    The schema creates the `reptrack` database. Ensure the MySQL account used to import it
@@ -44,8 +43,7 @@ The app uses Netlify for the frontend and Railway for the API and MySQL database
    the frontend build and Vue Router fallback.
 2. Add the environment variable `VITE_API_URL` with the Railway backend URL ending in `/api`,
    for example `https://your-api-domain.up.railway.app/api`.
-3. Trigger a deploy. After the first deploy, update Railway's `FRONTEND_URL` to the exact
-   Netlify site URL and redeploy the backend if needed.
+3. Trigger a deploy.
 
 Do not commit `.env` files or paste database passwords or JWT secrets into GitHub.
 
